@@ -1,0 +1,37 @@
+
+services:
+  example-project-api:
+    container_name: example-project-api
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    env_file:
+      - ./app/.env
+    command: >
+      bash -c "python app/db/setup_dynamodb.py && uvicorn app.main:app_instance --host 0.0.0.0 --port 8000 --workers 4 --reload"
+    depends_on:
+      - example-project-dynamodb
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/ap
+    restart: unless-stopped
+
+  example-project-dynamodb:
+    image: amazon/dynamodb-local
+    container_name: example-project-dynamodb
+    ports:
+      - "8001:8000"
+    volumes:
+      - dynamodb_data:/home/dynamodblocal/data
+    restart: unless-stopped
+
+volumes:
+  dynamodb_data:
+    driver: local
+
+# Notas:
+# - O serviço 'example-project-api' depende do DynamoDB local e expõe a porta 8000.
+# - O DynamoDB local persiste dados em volume para não perder dados entre reinícios.
+# - Descomente o volume do app para hot reload durante o desenvolvimento.
+# - Use variáveis de ambiente no .env para segredos/configurações.
